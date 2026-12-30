@@ -76,6 +76,33 @@ describe('TransactionsService.create', () => {
     expect(row.classification_status).not.toBe('ai');
   });
 
+  it('does not call the provider when the catalog cannot be read', async () => {
+    const db = fakeSupabase();
+    let calls = 0;
+    const provider: AIProvider = {
+      providerName: 'gemini',
+      classify: async () => {
+        calls += 1;
+        return { status: 'ai', categoryName: 'Otros', model: 'm' };
+      },
+    };
+    const failingCategories = {
+      findAll: async () => {
+        throw new InternalServerErrorException(GENERIC_MESSAGES.internal);
+      },
+    } as unknown as CategoriesService;
+
+    await expect(
+      new TransactionsService(provider, failingCategories).create(
+        db.client,
+        'user-1',
+        dto,
+      ),
+    ).rejects.toBeInstanceOf(InternalServerErrorException);
+    expect(calls).toBe(0);
+    expect(db.calls.some((c) => c.operation === 'insert')).toBe(false);
+  });
+
   it('004 AC-5: ai_classified and ai_provider keep their current meaning', async () => {
     const row = await create({
       status: 'fallback',
