@@ -1,6 +1,8 @@
 // src/transactions/transactions.service.ts
 // [F-ID: SRC-TRANSACTIONS-SERVICE-01]
-// @version 1.5.0
+// @version 1.6.0
+// @changelog 1.6.0 — create() reads the category catalog before it calls the AI
+//   provider, so a failing read no longer costs a provider call.
 // @changelog 1.5.0 — getSummary() calls the database function
 //   get_transactions_summary and does no arithmetic on amounts: the totals are
 //   decimal strings and the summary is exact whatever the number of rows, since
@@ -95,13 +97,16 @@ export class TransactionsService {
     const normalizedDescription =
       trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 
+    // The catalog first: if the read fails, the provider (a paid call with
+    // Gemini) is never called.
+    const categories = await this.categoriesService.findAll(supabase, dto.type);
+
     const classification = await this.aiProvider.classify({
       description: normalizedDescription,
       amount: dto.amount,
       type: dto.type,
     });
 
-    const categories = await this.categoriesService.findAll(supabase, dto.type);
     const resolvedCategory =
       categories.find(
         (c) =>

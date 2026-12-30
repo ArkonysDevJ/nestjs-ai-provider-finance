@@ -1,6 +1,9 @@
 // src/common/guards/supabase-auth.guard.ts
 // [F-ID: SRC-GUARD-SUPABASE-AUTH-01]
-// @version 2.0.0
+// @version 2.1.0
+// @changelog 2.1.0 — The NoopWebSocket stub of 2.0.0 (B) is removed, and with it
+//   the `as any` cast. The runtime is Node 24, where globalThis.WebSocket is
+//   native, so supabase-js builds its realtime client without a transport.
 // @changelog 2.0.0 — Two fixes combined:
 //
 //   (A) Singleton auth client.
@@ -54,29 +57,9 @@ declare module 'fastify' {
   }
 }
 
-// Minimal WebSocket stub.
-// Passed as realtime.transport to both createClient() calls so supabase-js
-// doesn't require globalThis.WebSocket (Node 22+) or the 'ws' package.
-// Never actually instantiated -- the backend has no realtime subscriptions.
-class NoopWebSocket {
-  static CONNECTING = 0;
-  static OPEN = 1;
-  static CLOSING = 2;
-  static CLOSED = 3;
-  close() {}
-  send() {}
-  addEventListener() {}
-  removeEventListener() {}
-}
-
 // Shared options applied to every createClient() call in this guard.
-// transport: NoopWebSocket as any — avoids a TS mismatch between our minimal
-// stub and the full DOM WebSocket instance type that supabase-js expects.
-// The value is never used at runtime (no realtime subscriptions).
 const SUPABASE_BASE_OPTIONS = {
   auth: { persistSession: false, autoRefreshToken: false },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  realtime: { transport: NoopWebSocket as any },
 };
 
 @Injectable()

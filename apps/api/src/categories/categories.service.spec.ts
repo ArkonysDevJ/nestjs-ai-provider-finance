@@ -6,6 +6,22 @@ import { CategoriesService } from './categories.service.js';
 import { fakeSupabase } from '../../test/support/fake-supabase.js';
 
 describe('CategoriesService', () => {
+  it('filters by a list of the type and "both", not by a filter string', async () => {
+    const db = fakeSupabase();
+    db.answer('categories', 'select', { data: [], error: null });
+    await new CategoriesService().findAll(db.client, 'income');
+    expect(db.calls[0].in).toEqual([
+      { column: 'applies_to', values: ['income', 'both'] },
+    ]);
+  });
+
+  it('without a type it does not filter', async () => {
+    const db = fakeSupabase();
+    db.answer('categories', 'select', { data: [], error: null });
+    await new CategoriesService().findAll(db.client);
+    expect(db.calls[0].in).toBeUndefined();
+  });
+
   it('005 AC-5: a failing query is a mapped error, not the raw error object', async () => {
     const db = fakeSupabase();
     db.answer('categories', 'select', {
