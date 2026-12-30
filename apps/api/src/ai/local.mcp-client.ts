@@ -3,7 +3,8 @@
 // SDK is a development dependency, so it is imported only when this client
 // connects, and a production image without dev dependencies never loads it.
 // The connection is reused; after a failure it is discarded, so the next call
-// reconnects instead of reusing a possibly dead transport.
+// reconnects instead of reusing a possibly dead transport. The discarded
+// connection is closed unless another call is still running on it.
 
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type {
@@ -19,6 +20,9 @@ interface McpTextContent {
 export class McpClassifierClient implements LocalClassifierClient {
   private client: Client | null = null;
   private connecting: Promise<Client> | null = null;
+  // Calls running now, on any connection. A failed call closes the
+  // connection it discards only when no other call is still using it.
+  private inFlight = 0;
 
   constructor(private readonly endpoint: string) {}
 
@@ -29,6 +33,7 @@ export class McpClassifierClient implements LocalClassifierClient {
     timeoutMs: number;
     signal: AbortSignal;
   }): Promise<{ text: string }> {
+    this.inFlight += 1;
     try {
       const client = await this.getClient();
       const result = await client.callTool(
@@ -52,9 +57,17 @@ export class McpClassifierClient implements LocalClassifierClient {
       }
       return { text };
     } catch (error) {
+      const discarded = this.client;
       this.client = null;
       this.connecting = null;
+      // Best effort: a transport that is already dead may fail to close, and
+      // that must not replace the error of the call.
+      if (this.inFlight === 1) {
+        void discarded?.close().catch(() => undefined);
+      }
       throw error;
+    } finally {
+      this.inFlight -= 1;
     }
   }
 
