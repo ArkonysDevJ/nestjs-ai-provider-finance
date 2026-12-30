@@ -1,6 +1,8 @@
 // src/health/health.service.ts
 // [F-ID: SRC-HEALTH-SERVICE-01]
-// @version 1.1.0
+// @version 1.2.0
+// @changelog 1.2.0 — The NoopWebSocket stub and its `as any` cast are removed:
+//   on Node 24 globalThis.WebSocket is native (see SupabaseAuthGuard 2.1.0).
 // @changelog 1.1.0 — Switched from `.from('categories').select()` to
 //   `.rpc('ping')` (see supabase/migrations/005_health_ping.sql).
 //   The categories query broke in production: the anon key has no
@@ -29,19 +31,6 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-// Minimal WebSocket stub — see SupabaseAuthGuard for why this exists.
-// Never actually instantiated (no realtime subscriptions here either).
-class NoopWebSocket {
-  static CONNECTING = 0;
-  static OPEN = 1;
-  static CLOSING = 2;
-  static CLOSED = 3;
-  close() {}
-  send() {}
-  addEventListener() {}
-  removeEventListener() {}
-}
-
 export interface HealthStatus {
   status: 'ok';
   database: 'reachable';
@@ -61,8 +50,6 @@ export class HealthService {
 
     this.supabase = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      realtime: { transport: NoopWebSocket as any },
     });
   }
 
