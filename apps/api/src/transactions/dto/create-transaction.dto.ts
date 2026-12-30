@@ -1,6 +1,8 @@
 // src/transactions/dto/create-transaction.dto.ts
 // [F-ID: SRC-TRANSACTIONS-DTO-CREATE-01]
-// @version 1.1.0
+// @version 1.2.0
+// @changelog 1.2.0 — occurredAt is a calendar date (YYYY-MM-DD) that exists,
+//   like the column it fills (date). A full date and time was accepted before.
 // @changelog 1.1.0 — amount has an upper bound (the largest value of
 //   numeric(12,2)) and at most two decimals, so an invalid value is a 400 and
 //   not a database error.
@@ -17,6 +19,7 @@ import {
   IsOptional,
   IsPositive,
   IsString,
+  Matches,
   Max,
   MaxLength,
 } from 'class-validator';
@@ -39,7 +42,10 @@ export class CreateTransactionDto {
   @IsIn(['income', 'expense'])
   type!: TransactionType;
 
+  // The date of the transaction. Without it, the API uses the current date in
+  // UTC; the web app always sends the local date of the user.
   @IsOptional()
-  @IsDateString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsDateString({ strict: true })
   occurredAt?: string;
 }
