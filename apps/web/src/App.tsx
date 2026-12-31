@@ -1,6 +1,9 @@
 // src/App.tsx
 // [F-ID: FE-APP-01]
-// @version 1.13.0
+// @version 1.14.0
+// @changelog 1.14.0 — The Dashboard opens on the current month in local time, like the
+//   date of the form (./lib/dates). In UTC, the last evening of a month in Peru
+//   already opened the next one.
 // @changelog 1.13.0 — Signing out ends this session only. The default of
 //   supabase-js ends every session of the account, and the demo account is shared.
 // @changelog 1.12.0 — The data of the signed-in user moves from App to
@@ -100,6 +103,7 @@ import type { Session } from '@supabase/supabase-js';
 import { Trans, useTranslation } from 'react-i18next';
 import { supabase } from './lib/supabase';
 import { api, Category, SummaryResponse, Transaction } from './lib/api';
+import { localDate, localMonth } from './lib/dates';
 import { formatMoney, toCents } from './lib/money';
 import { provenanceOf } from './lib/provenance';
 import { setLanguage } from './i18n';
@@ -463,9 +467,9 @@ function TransactionForm({ onCreated }: { onCreated: () => void }) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [type, setType] = useState<'income' | 'expense'>('expense');
-  // Default: local today. todayLocal() uses local time so the date is correct
+  // Default: local today. localDate() uses local time so the date is correct
   // even when used at night in Peru (where UTC+0 would already be tomorrow).
-  const [occurredAt, setOccurredAt] = useState(todayLocal);
+  const [occurredAt, setOccurredAt] = useState(() => localDate());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -492,7 +496,7 @@ function TransactionForm({ onCreated }: { onCreated: () => void }) {
       });
       setDescription('');
       setAmount('');
-      setOccurredAt(todayLocal()); // reset to today after each submission
+      setOccurredAt(localDate()); // reset to today after each submission
       setSuccess(true);
       successTimer.current = setTimeout(() => setSuccess(false), 3000);
       onCreated();
@@ -725,21 +729,6 @@ function Dashboard({
   );
 }
 
-function currentYearMonth(): string {
-  return new Date().toISOString().slice(0, 7); // YYYY-MM
-}
-
-// Local date avoids the UTC-offset trap: new Date().toISOString() shifts to
-// UTC, which in Peru (UTC-5) gives tomorrow's date after 7pm local time.
-function todayLocal(): string {
-  const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-');
-}
-
 // Everything that belongs to one signed-in user lives here. App mounts it with
 // the id of the user as its key, so another user starts from an empty state.
 function SignedInApp({ session }: { session: Session }) {
@@ -747,7 +736,7 @@ function SignedInApp({ session }: { session: Session }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [month, setMonth] = useState<string>(currentYearMonth());
+  const [month, setMonth] = useState<string>(() => localMonth());
   // Navigation: one view visible at a time. Default 'new' (primary daily
   // action). After creating a transaction the view stays on 'new' so the
   // user can log another entry without navigating back manually.
