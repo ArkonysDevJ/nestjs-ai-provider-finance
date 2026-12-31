@@ -14,8 +14,8 @@
 --   level. Pattern replicated from nestjs-rls-multitenant-bookings'
 --   001-tenant-isolation.test.sql — same helpers, same structure,
 --   no reinvention. Run via `supabase test db` — requires
---   000-setup-tests-hooks.sql to have installed pgTAP + basejump
---   test helpers first.
+--   000-setup-tests-hooks.sql to have installed pgTAP and the test
+--   helpers first.
 --
 --   Deliberately NOT covered here (see audit payload, "fuera de
 --   alcance"): FORCE ROW LEVEL SECURITY (20260805000000_004_force_

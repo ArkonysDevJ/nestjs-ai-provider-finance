@@ -25,7 +25,7 @@ Make the project testable from a clean clone. Unit tests, database tests and HTT
 6. ESLint and Prettier are configured. The scripts are `lint` (check only), `lint:fix`, `format` (write) and `format:check`.
 7. The first formatting pass is its own commit, with no logic change. `.prettierignore` excludes `supabase/migrations/**` and `package-lock.json`.
 8. The existing pgTAP suite keeps passing unchanged.
-9. No workflow step contacts the hosted project or Google.
+9. No workflow step contacts the hosted project or Google. The database tests download nothing: their helpers are in `supabase/tests/database/000-setup-tests-hooks.sql`.
 
 ## Contracts
 
@@ -48,8 +48,8 @@ Make the project testable from a clean clone. Unit tests, database tests and HTT
   - Test: CI step "Database tests".
 - **AC-3.** The Bruno collection runs in CI against the local stack and passes with the same requests as before, apart from the environment names.
   - Test: CI step "Integration tests (Bruno)".
-- **AC-4.** No workflow step contacts the hosted project or Google: the workflow contains no hosted project URL, no hosted key and no Gemini key (the container smoke test of spec 009 sets a placeholder value, in a container with no network), and the API runs with the local provider against a loopback server.
-  - Test: `apps/api/test/hermetic-ci.spec.ts` (AC-4) reads `.github/workflows/ci.yml`.
+- **AC-4.** No workflow step contacts the hosted project or Google: the workflow contains no hosted project URL, no hosted key and no Gemini key (the container smoke test of spec 009 sets a placeholder value, in a container with no network), and the API runs with the local provider against a loopback server. The database tests download no code.
+  - Test: `apps/api/test/hermetic-ci.spec.ts` (AC-4) reads `.github/workflows/ci.yml` and the SQL files of the database tests.
 - **AC-5.** No Bruno environment whose name starts with `local` points to a non-loopback host.
   - Test: `apps/api/test/bruno-environments.spec.ts` (AC-5).
 - **AC-6.** `npm run lint` and `npm run format:check` pass from a clean clone and run in CI.
