@@ -15,8 +15,8 @@ The summary is exact to the cent whatever the number of rows, and listing transa
 ## Requirements
 
 1. The API computes the summary by calling the SQL function created by spec 003. It does no arithmetic on amounts.
-2. Totals (`totalExpense`, `totalIncome`) are decimal strings, for example `"1234.50"`. `transactionCount` stays a number. Field names and the month validation (`YYYY-MM`) stay as they are.
-3. `GET /v1/transactions` accepts `limit` (1 to 200, default 100) and `offset` (0 or more). The order is total: `occurred_at` descending, then `created_at` descending, then `id` descending. The response stays a JSON array.
+2. Totals (`totalExpense`, `totalIncome`) are decimal strings, for example `"1234.50"`. `transactionCount` stays a number. Field names and the month validation (`YYYY-MM`) stay as they are, except that the year `0000`, which Postgres does not have, is a 400.
+3. `GET /v1/transactions` accepts `limit` (1 to 200, default 100) and `offset` (0 to 2147483647). The order is total: `occurred_at` descending, then `created_at` descending, then `id` descending. The response stays a JSON array.
 4. The list uses `.range()` with that order. Invalid `limit` or `offset` values are 400.
 5. The web app accepts a total as a number or as a string during the window in which the API and the web app are deployed at different times. It formats decimal strings without floating point arithmetic.
 6. The web app pages through the list until a page is shorter than `limit`.

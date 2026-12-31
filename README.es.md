@@ -128,9 +128,9 @@ Todos los endpoints viven bajo `/v1`. Todos requieren `Authorization: Bearer <su
 
 | Método | Ruta                          | Descripción                                      |
 |--------|-------------------------------|---------------------------------------------------|
-| GET    | `/categories?type=expense\|income` | El catálogo fijo (11 categorías en total), opcionalmente filtrado por el tipo de transacción aplicable |
-| POST   | `/transactions`                | Crea una transacción; la IA la clasifica en línea, desde la lista de categorías aplicable a su tipo |
-| GET    | `/transactions?limit=&offset=` | Lista las transacciones del usuario autenticado, de la más reciente a la más antigua, en páginas (`limit` de 1 a 200, por defecto 100; `offset` 0 o más); un orden total (fecha, hora de creación, id) mantiene estables las páginas |
+| GET    | `/categories?type=expense\|income` | El catálogo fijo (11 categorías en total), opcionalmente filtrado por el tipo de transacción aplicable; cualquier otro `type` es un 400 |
+| POST   | `/transactions`                | Crea una transacción; la IA la clasifica en línea, desde la lista de categorías aplicable a su tipo. `occurredAt` es opcional y es una fecha (`YYYY-MM-DD`); sin ella la API usa la fecha actual en UTC (la app web siempre envía la fecha local) |
+| GET    | `/transactions?limit=&offset=` | Lista las transacciones del usuario autenticado, de la más reciente a la más antigua, en páginas (`limit` de 1 a 200, por defecto 100; `offset` de 0 a 2147483647); un orden total (fecha, hora de creación, id) mantiene estables las páginas |
 | POST   | `/transactions/:id/reclassify` | Override manual: la base marca la transacción como manual y limpia `ai_classified`, `ai_provider` y `ai_model`; rechaza una categoría cuyo `applies_to` no coincide con el tipo de la transacción (400). Indicar la categoría que la transacción ya tiene es un no-op explícito, no una reclasificación: su clasificación queda como estaba |
 | GET    | `/transactions/summary?month=YYYY-MM` | `byCategory` acotado a ese mes (por defecto: mes actual); `byMonth` es la serie histórica completa, sin acotar. Lo calcula una función de la base, así que es exacto al centavo sea cual sea el número de filas; `totalExpense` y `totalIncome` son cadenas decimales (`"1234.50"`) y `transactionCount` es un número |
 

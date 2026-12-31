@@ -18,6 +18,8 @@ export interface Call {
   order?: Array<{ column: string; ascending: boolean }>;
   /** The inclusive range of a select. */
   range?: [number, number];
+  /** The `in` filters of a select. */
+  in?: Array<{ column: string; values: unknown[] }>;
 }
 
 export interface FakeSupabase {
@@ -46,7 +48,10 @@ export function fakeSupabase(): FakeSupabase {
     const builder = {
       select: () => builder,
       eq: () => builder,
-      or: () => builder,
+      in: (column: string, values: unknown[]) => {
+        selectCall.in = [...(selectCall.in ?? []), { column, values }];
+        return builder;
+      },
       order: (column: string, options?: { ascending?: boolean }) => {
         selectCall.order = [
           ...(selectCall.order ?? []),

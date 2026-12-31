@@ -25,6 +25,7 @@ describe('ListTransactionsQueryDto', () => {
     ['1', '0'],
     ['100', '50'],
     ['200', '1000'],
+    ['1', '2147483647'],
   ])(
     '006 AC-4: limit=%s and offset=%s are accepted and converted to numbers',
     async (limit, offset) => {
@@ -43,7 +44,7 @@ describe('ListTransactionsQueryDto', () => {
     },
   );
 
-  it.each(['-1', '1.5', 'abc'])(
+  it.each(['-1', '1.5', 'abc', '2147483648', '1e20'])(
     '006 AC-4: offset=%p is rejected',
     async (offset) => {
       const { errors } = await check({ offset });

@@ -1,6 +1,9 @@
 // src/common/guards/user-throttler.guard.ts
 // [F-ID: SRC-GUARD-USER-THROTTLER-01]
-// @version 1.1.0
+// @version 1.2.0
+// @changelog 1.2.0 — The hop count is read through ConfigService and parsed by
+//   readTrustedProxyHops(), like the per-address limiter, instead of from
+//   process.env with a parse of its own. Missing or not valid, it is 0.
 // @changelog 1.1.0 — The fallback when no user is set is the address of the
 //   client taken from X-Forwarded-For (see client-address), not the address of
 //   the proxy.
@@ -24,17 +27,21 @@
 //   request reaching this guard, since the route itself already requires
 //   auth and would reject it first regardless.
 
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { readTrustedProxyHops } from './rate-limit.config.js';
 import { trackerOf, type TrackedRequest } from './tracker.js';
 
 @Injectable()
 export class UserThrottlerGuard extends ThrottlerGuard {
+  // Property injection: the constructor belongs to ThrottlerGuard.
+  @Inject(ConfigService)
+  private readonly config!: ConfigService;
+
   protected async getTracker(req: Record<string, unknown>): Promise<string> {
-    const hops = Number(process.env.RATE_LIMIT_TRUSTED_PROXY_HOPS ?? 0);
-    return trackerOf(
-      req as TrackedRequest,
-      Number.isInteger(hops) && hops >= 0 ? hops : 0,
-    );
+    const hops =
+      readTrustedProxyHops((name) => this.config.get<string>(name)) ?? 0;
+    return trackerOf(req as TrackedRequest, hops);
   }
 }

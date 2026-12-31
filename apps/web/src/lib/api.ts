@@ -1,6 +1,9 @@
 // src/lib/api.ts
 // [F-ID: FE-LIB-API-01]
-// @version 1.5.0
+// @version 1.6.0
+// @changelog 1.6.0 — With no session the error is translated (errors.noSession)
+//   instead of a fixed Spanish text, and a failed request shows the message of
+//   the API or its status (./api-error), never the raw body.
 // @changelog 1.5.0 — Transaction carries classification_status and
 //   classification_reason, which the API already returned.
 // @changelog 1.4.0 — listTransactions takes limit and offset, and
@@ -42,6 +45,7 @@ import { supabase } from './supabase';
 import i18n from '../i18n';
 import { fetchAllPages } from './paging';
 import type { ClassificationReason, ClassificationStatus } from './provenance';
+import { apiErrorMessage } from './api-error';
 
 const API_URL = import.meta.env.VITE_API_URL as string;
 
@@ -50,7 +54,7 @@ async function authorizedFetch(path: string, init: RequestInit = {}) {
   const token = data.session?.access_token;
 
   if (!token) {
-    throw new Error('No hay sesión activa');
+    throw new Error(i18n.t('errors.noSession'));
   }
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -67,7 +71,7 @@ async function authorizedFetch(path: string, init: RequestInit = {}) {
       throw new Error(i18n.t('errors.rateLimited'));
     }
     const body = await response.text();
-    throw new Error(`${response.status} ${response.statusText}: ${body}`);
+    throw new Error(apiErrorMessage(response.status, body));
   }
 
   return response.json();

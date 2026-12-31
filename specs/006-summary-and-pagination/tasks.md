@@ -7,3 +7,4 @@
 - [x] Add the paging Bruno request; the existing Bruno requests that list must keep passing, or be adjusted in the same pull request. (stage: 006)
 - [x] Merge the web app first, because it accepts the totals as numbers or strings, then merge the API and verify the web app against the deployed API. The web app that is deployed today calls `toFixed` on the totals, which fails on a string, so the API must not reach production before the web app does. Done on 2026-11-10: the web app first, then the API, and the maintainer checked the browser after each. (stage: 006)
 - [x] Update this spec and this file with anything that changed. (stage: 006)
+- [x] Reject an `offset` above the largest Postgres integer and the month `0000-MM` with a 400; both reached the database and ended as a 500.
