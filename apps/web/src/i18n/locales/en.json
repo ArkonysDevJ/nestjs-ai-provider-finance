@@ -85,6 +85,9 @@
     "Entretenimiento": "Entertainment",
     "Educación": "Education",
     "Ahorro/Inversión": "Savings/Investment",
+    "Salario": "Salary",
+    "Ingreso extra": "Extra income",
+    "Reembolso": "Refund",
     "Otros": "Other"
   }
 }
