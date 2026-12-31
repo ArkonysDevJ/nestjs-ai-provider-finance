@@ -1,5 +1,5 @@
 import { HttpException, type ExecutionContext } from '@nestjs/common';
-import { clientAddress } from './client-address.js';
+import { addressKey, clientAddress } from './client-address.js';
 import { readRateLimitSettings } from './rate-limit.config.js';
 import { RateLimitGuard } from './rate-limit.guard.js';
 import { rateLimitSettingsFactory } from './rate-limit.module.js';
@@ -85,7 +85,43 @@ describe('clientAddress', () => {
   });
 });
 
+describe('addressKey', () => {
+  it.each([
+    ['2001:db8:1:2::1', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2:ffff:ffff:ffff:ffff', '2001:db8:1:2::/64'],
+    ['2001:0DB8:0001:0002:0:0:0:9', '2001:db8:1:2::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['2001:db8:1:3::1', '2001:db8:1:3::/64'],
+    ['1:2:3:4:5:6:7::', '1:2:3:4::/64'],
+    ['fe80::1%eth0', 'fe80:0:0:0::/64'],
+    ['::1', '0:0:0:0::/64'],
+  ])('007 AC-11: %s is counted as %s', (address, key) => {
+    expect(addressKey(address)).toBe(key);
+  });
+
+  it.each([
+    ['::ffff:203.0.113.9', '203.0.113.9'],
+    ['::FFFF:cb00:7109', '203.0.113.9'],
+    ['203.0.113.9', '203.0.113.9'],
+    ['unknown', 'unknown'],
+    ['not:an:address', 'not:an:address'],
+  ])('007 AC-11: %s is counted as %s, not as a /64', (address, key) => {
+    expect(addressKey(address)).toBe(key);
+  });
+});
+
 describe('RateLimitGuard', () => {
+  it('007 AC-11: a client cannot get a new bucket with another address of its /64', () => {
+    const guard = new RateLimitGuard(settings, () => 0);
+    const results = [1, 2, 3, 4, 5, 6].map((i) =>
+      call(guard, { forwardedFor: `2001:db8:1:2::${i}` }),
+    );
+    expect(results.slice(0, 5).every((r) => r.error === null)).toBe(true);
+    expect(results[5].error).toBeInstanceOf(HttpException);
+    // Another network is another client.
+    expect(call(guard, { forwardedFor: '2001:db8:1:3::1' }).error).toBeNull();
+  });
+
   it('007 AC-1: forged leftmost entries do not give a client a new bucket', () => {
     const guard = new RateLimitGuard(settings, () => 0);
     const results = [1, 2, 3, 4, 5, 6].map((i) =>
