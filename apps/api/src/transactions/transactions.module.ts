@@ -1,6 +1,8 @@
 // src/transactions/transactions.module.ts
 // [F-ID: SRC-TRANSACTIONS-MODULE-01]
-// @version 1.1.0
+// @version 1.2.0
+// @changelog 1.2.0 — The throttler has no name, so its headers have their
+//   standard names.
 // @changelog 1.1.0 — Imports ThrottlerModule, scoped to this module only
 //   (not registered globally via APP_GUARD) -- rate limiting here exists
 //   specifically to bound Gemini API spend on POST /transactions, not as
@@ -23,7 +25,9 @@ import { TransactionsService } from './transactions.service.js';
     AiModule,
     CategoriesModule,
     ThrottlerModule.forRoot([
-      { name: 'create-transaction', ttl: 300_000, limit: 20 },
+      // No name: a named throttler adds its name to its headers, and
+      // Retry-After-create-transaction is a header that no client reads.
+      { ttl: 300_000, limit: 20 },
     ]),
   ],
   controllers: [TransactionsController],

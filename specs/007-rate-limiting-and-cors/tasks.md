@@ -9,3 +9,4 @@
 - [x] Approve the starting values of the limiter (maintainer), proposed in the plan. (stage: 007)
 - [x] Measure the client address seen in Cloud Run (maintainer), with the procedure of the plan, and record it. (stage: 007)
 - [x] Update this spec and this file with anything that changed. (stage: 007)
+- [x] Send the standard `Retry-After` for the per-user limit; it was sent as `Retry-After-create-transaction`. (stage: 007)
