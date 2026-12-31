@@ -56,3 +56,36 @@ describe('CreateTransactionDto amount', () => {
     expect((await errorsFor(amount)).length).toBeGreaterThan(0);
   });
 });
+
+async function errorsForDate(occurredAt: unknown) {
+  const dto = plainToInstance(CreateTransactionDto, {
+    description: 'Coffee',
+    amount: 1,
+    type: 'expense',
+    occurredAt,
+  });
+  const errors = await validate(dto);
+  return errors.filter((e) => e.property === 'occurredAt');
+}
+
+describe('CreateTransactionDto occurredAt', () => {
+  it.each([undefined, '2026-03-15', '2024-02-29'])(
+    '%p is accepted',
+    async (occurredAt) => {
+      expect(await errorsForDate(occurredAt)).toEqual([]);
+    },
+  );
+
+  it.each([
+    '2026-03-15T10:00:00Z',
+    '2026-03-15T23:30:00-05:00',
+    '2026-02-30',
+    '2025-02-29',
+    '2026-13-01',
+    '20260315',
+    '',
+    'today',
+  ])('%p is rejected', async (occurredAt) => {
+    expect((await errorsForDate(occurredAt)).length).toBeGreaterThan(0);
+  });
+});
