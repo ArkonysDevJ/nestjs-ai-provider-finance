@@ -29,6 +29,7 @@ HTTP errors are predictable. No raw database or auth message reaches a client. T
    - anything else: 500 with the generic message.
 5. Every Supabase call in `TransactionsService` and `CategoriesService` goes through the same mapping. Errors of lookups are never ignored.
 6. The mapping lives in one module that the services share.
+7. When Auth cannot be reached, fails (5xx) or limits the API (429) during the token check, the answer is 503 with a generic message. A token that Auth refuses stays a 401.
 
 ## Contracts
 
@@ -56,6 +57,8 @@ HTTP errors are predictable. No raw database or auth message reaches a client. T
   - Test: `apps/api/src/transactions/transactions.service.spec.ts` and `apps/api/src/categories/categories.service.spec.ts` (AC-5).
 - **AC-6.** Against the local stack, an invalid amount returns 400 and a write rejected by the database returns the mapped status.
   - Test: CI step "Integration tests (Bruno)" with the requests `bruno/nestjs-ai-provider-finance/transactions/05-invalid-amount.bru` and `bruno/nestjs-ai-provider-finance/transactions/06-rejected-by-database.bru` (AC-6).
+- **AC-7.** An Auth that does not answer, or fails, is a 503; a token that Auth refuses is a 401.
+  - Test: `apps/api/src/common/guards/supabase-auth.guard.spec.ts` (AC-7).
 
 ## Out of scope
 

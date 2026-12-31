@@ -1,6 +1,8 @@
 // src/common/guards/supabase-auth.guard.ts
 // [F-ID: SRC-GUARD-SUPABASE-AUTH-01]
-// @version 2.1.0
+// @version 2.2.0
+// @changelog 2.2.0 — If Auth cannot be reached or fails, the answer is a 503. It was
+//   a 401, which told a user with a valid session that it had expired.
 // @changelog 2.1.0 — The NoopWebSocket stub of 2.0.0 (B) is removed, and with it
 //   the `as any` cast. The runtime is Node 24, where globalThis.WebSocket is
 //   native, so supabase-js builds its realtime client without a transport.
@@ -39,10 +41,13 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { GENERIC_MESSAGES } from '../errors/map-error.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -62,8 +67,16 @@ const SUPABASE_BASE_OPTIONS = {
   auth: { persistSession: false, autoRefreshToken: false },
 };
 
+// Auth did not judge the token: it could not be reached (status 0 or none), it
+// failed (5xx) or it refused to answer now (429). Signing in again would not
+// help, so this is not a 401.
+function isAuthUnavailable(error: { status?: number }): boolean {
+  return !error.status || error.status >= 500 || error.status === 429;
+}
+
 @Injectable()
 export class SupabaseAuthGuard implements CanActivate {
+  private readonly logger = new Logger(SupabaseAuthGuard.name);
   private readonly supabaseUrl: string;
   private readonly supabaseAnonKey: string;
   // Singleton client used exclusively for token validation (auth.getUser).
@@ -99,6 +112,12 @@ export class SupabaseAuthGuard implements CanActivate {
     // auth.getUser() accepts the token explicitly -- no global JWT needed.
     const { data, error } = await this.authClient.auth.getUser(token);
 
+    if (error && isAuthUnavailable(error)) {
+      this.logger.warn(
+        `Auth is not available: status=${error.status ?? 'none'}`,
+      );
+      throw new ServiceUnavailableException(GENERIC_MESSAGES.unavailable);
+    }
     if (error || !data.user) {
       throw new UnauthorizedException('Invalid or expired token');
     }

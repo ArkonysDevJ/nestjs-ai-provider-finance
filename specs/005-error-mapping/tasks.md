@@ -6,3 +6,4 @@
 - [x] Tighten the `amount` DTO and test it. (stage: 005)
 - [x] Add the two Bruno requests for the local stack. (stage: 005)
 - [x] Update this spec and this file with anything that changed. (stage: 005)
+- [x] Answer 503, not 401, when Auth cannot check the token. (stage: 005)
