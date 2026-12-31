@@ -219,7 +219,7 @@ describe('TransactionsService.getSummary', () => {
     });
   });
 
-  it.each(['2026-13', '2026-3', 'march', '2026-00'])(
+  it.each(['2026-13', '2026-3', 'march', '2026-00', '0000-01'])(
     '006 AC-3: an invalid month (%s) is a 400 before any call',
     async (month) => {
       const db = fakeSupabase();

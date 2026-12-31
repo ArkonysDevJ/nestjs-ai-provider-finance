@@ -45,6 +45,9 @@ describe('CreateTransactionDto amount', () => {
 
   it.each([
     0,
+    1e-7,
+    -1e-7,
+    1e21,
     -1,
     -0.01,
     Number.NaN,
@@ -88,4 +91,30 @@ describe('CreateTransactionDto occurredAt', () => {
   ])('%p is rejected', async (occurredAt) => {
     expect((await errorsForDate(occurredAt)).length).toBeGreaterThan(0);
   });
+});
+
+async function errorsForDescription(description: unknown) {
+  const dto = plainToInstance(CreateTransactionDto, {
+    description,
+    amount: 1,
+    type: 'expense',
+  });
+  const errors = await validate(dto);
+  return errors.filter((e) => e.property === 'description');
+}
+
+describe('CreateTransactionDto description', () => {
+  it.each(['Coffee', 'Café con leche ☕', '😀 taxi'])(
+    '%p is accepted',
+    async (description) => {
+      expect(await errorsForDescription(description)).toEqual([]);
+    },
+  );
+
+  it.each(['a\u0000b', 'a\ud800b', '\udc00', 7, undefined])(
+    '%j is rejected',
+    async (description) => {
+      expect((await errorsForDescription(description)).length).toBe(1);
+    },
+  );
 });

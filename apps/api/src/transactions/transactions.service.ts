@@ -1,6 +1,8 @@
 // src/transactions/transactions.service.ts
 // [F-ID: SRC-TRANSACTIONS-SERVICE-01]
-// @version 1.6.0
+// @version 1.7.0
+// @changelog 1.7.0 — getSummary() rejects the year 0000, which Postgres does not
+//   have, with the same 400 as any other invalid month.
 // @changelog 1.6.0 — create() reads the category catalog before it calls the AI
 //   provider, so a failing read no longer costs a provider call.
 // @changelog 1.5.0 — getSummary() calls the database function
@@ -249,7 +251,7 @@ export class TransactionsService {
     month?: string,
   ): Promise<SummaryResponse> {
     const selectedMonth = month ?? new Date().toISOString().slice(0, 7);
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)) {
+    if (!/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)) {
       throw new BadRequestException(
         `Invalid month "${selectedMonth}". Expected format: YYYY-MM.`,
       );

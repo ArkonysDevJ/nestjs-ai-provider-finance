@@ -1,6 +1,8 @@
 // src/transactions/dto/create-transaction.dto.ts
 // [F-ID: SRC-TRANSACTIONS-DTO-CREATE-01]
-// @version 1.2.0
+// @version 1.3.0
+// @changelog 1.3.0 — An amount written with an exponent (1e-7) and a description
+//   with characters that Postgres cannot store are a 400; both were a 500.
 // @changelog 1.2.0 — occurredAt is a calendar date (YYYY-MM-DD) that exists,
 //   like the column it fills (date). A full date and time was accepted before.
 // @changelog 1.1.0 — amount has an upper bound (the largest value of
@@ -15,7 +17,6 @@ import {
   IsDateString,
   IsIn,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsPositive,
   IsString,
@@ -24,6 +25,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { TransactionType } from '../../ai/ai-provider.interface.js';
+import { IsMoneyNumber, IsStorableText } from './validators.js';
 
 // The largest value of the column numeric(12,2).
 export const MAX_AMOUNT = 9_999_999_999.99;
@@ -32,9 +34,10 @@ export class CreateTransactionDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(280)
+  @IsStorableText()
   description!: string;
 
-  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsMoneyNumber()
   @IsPositive()
   @Max(MAX_AMOUNT)
   amount!: number;
