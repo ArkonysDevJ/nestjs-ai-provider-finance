@@ -1,6 +1,13 @@
 // src/App.tsx
 // [F-ID: FE-APP-01]
-// @version 1.10.0
+// @version 1.13.0
+// @changelog 1.13.0 — Signing out ends this session only. The default of
+//   supabase-js ends every session of the account, and the demo account is shared.
+// @changelog 1.12.0 — The data of the signed-in user moves from App to
+//   SignedInApp, keyed by the id of the user. Before, a second user signing in
+//   on the same tab saw the data of the first one until their own loaded.
+// @changelog 1.11.0 — ProviderBadge shows a failed classification as such, with
+//   its reason, instead of naming the provider that failed.
 // @changelog 1.10.0 — CreateTransactionForm.handleSubmit now clears
 //   `success` (and cancels any pending successTimer) at the start of
 //   every submit, not just `error`. Found while testing the new
@@ -94,6 +101,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { supabase } from './lib/supabase';
 import { api, Category, SummaryResponse, Transaction } from './lib/api';
 import { formatMoney, toCents } from './lib/money';
+import { provenanceOf } from './lib/provenance';
 import { setLanguage } from './i18n';
 
 // Display-only category label. The 8 category names are persisted/compared
@@ -224,17 +232,25 @@ function AppHeader({
   );
 }
 
-function ProviderBadge({
-  provider,
-}: {
-  provider: 'gemini' | 'local' | null;
-}) {
+function ProviderBadge({ transaction }: { transaction: Transaction }) {
   const { t } = useTranslation();
+  const provenance = provenanceOf(transaction);
+  if (provenance === 'fallback') {
+    const reason = transaction.classification_reason;
+    return (
+      <>
+        <span className="badge badge-fallback">{t('badge.fallback')}</span>
+        {reason && (
+          <span className="badge-reason">{t(`fallbackReason.${reason}`)}</span>
+        )}
+      </>
+    );
+  }
   // gemini/local are persisted domain values (ai_provider column) --
   // never translated, so they stay identical to what's stored in the DB.
-  if (!provider)
+  if (provenance === 'manual')
     return <span className="badge badge-manual">{t('badge.manual')}</span>;
-  return <span className={`badge badge-${provider}`}>{provider}</span>;
+  return <span className={`badge badge-${provenance}`}>{provenance}</span>;
 }
 
 // Shown when the user arrives via a Supabase password-recovery link.
@@ -605,7 +621,7 @@ function TransactionList({
                 {formatMoney(tx.amount)}
               </td>
               <td data-label={t('transactionList.classifiedBy')}>
-                <ProviderBadge provider={tx.ai_provider} />
+                <ProviderBadge transaction={tx} />
               </td>
             </tr>
           ))}
@@ -724,9 +740,9 @@ function todayLocal(): string {
   ].join('-');
 }
 
-export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [sessionLoaded, setSessionLoaded] = useState(false);
+// Everything that belongs to one signed-in user lives here. App mounts it with
+// the id of the user as its key, so another user starts from an empty state.
+function SignedInApp({ session }: { session: Session }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
@@ -736,29 +752,8 @@ export default function App() {
   // action). After creating a transaction the view stays on 'new' so the
   // user can log another entry without navigating back manually.
   const [view, setView] = useState<AppView>('new');
-  // true while the user is completing a password-recovery flow (arrived via
-  // a reset-password email link). Cleared by the USER_UPDATED event.
-  const [isRecovery, setIsRecovery] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setSessionLoaded(true);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      setSession(s);
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecovery(true);
-      }
-      if (event === 'USER_UPDATED') {
-        setIsRecovery(false);
-      }
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
 
   const refresh = useCallback(async () => {
-    if (!session) return;
     try {
       setLoadError(null);
       const [tx, sum, cats] = await Promise.all([
@@ -778,11 +773,9 @@ export default function App() {
     refresh();
   }, [refresh]);
 
-  if (!sessionLoaded) return null;
-  if (!session) return <AuthScreen />;
-  if (isRecovery) return <SetNewPasswordScreen onDone={() => setIsRecovery(false)} />;
-
-  const handleSignOut = () => supabase.auth.signOut();
+  // The demo account is shared: ending every session of the account (the
+  // default scope) would sign out everyone else who is using it.
+  const handleSignOut = () => supabase.auth.signOut({ scope: 'local' });
 
   return (
     <>
@@ -813,4 +806,34 @@ export default function App() {
       </div>
     </>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+  // true while the user is completing a password-recovery flow (arrived via
+  // a reset-password email link). Cleared by the USER_UPDATED event.
+  const [isRecovery, setIsRecovery] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setSessionLoaded(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecovery(true);
+      }
+      if (event === 'USER_UPDATED') {
+        setIsRecovery(false);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (!sessionLoaded) return null;
+  if (!session) return <AuthScreen />;
+  if (isRecovery) return <SetNewPasswordScreen onDone={() => setIsRecovery(false)} />;
+  return <SignedInApp key={session.user.id} session={session} />;
 }

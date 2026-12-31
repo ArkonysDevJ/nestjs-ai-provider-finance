@@ -1,6 +1,8 @@
 // src/lib/api.ts
 // [F-ID: FE-LIB-API-01]
-// @version 1.4.0
+// @version 1.5.0
+// @changelog 1.5.0 — Transaction carries classification_status and
+//   classification_reason, which the API already returned.
 // @changelog 1.4.0 — listTransactions takes limit and offset, and
 //   listAllTransactions loads every page (see ./paging). The totals of the
 //   summary are decimal strings, or numbers from an API deployed earlier;
@@ -39,6 +41,7 @@
 import { supabase } from './supabase';
 import i18n from '../i18n';
 import { fetchAllPages } from './paging';
+import type { ClassificationReason, ClassificationStatus } from './provenance';
 
 const API_URL = import.meta.env.VITE_API_URL as string;
 
@@ -85,6 +88,8 @@ export interface Transaction {
   category_id: string;
   ai_classified: boolean;
   ai_provider: 'gemini' | 'local' | null;
+  classification_status: ClassificationStatus;
+  classification_reason: ClassificationReason | null; // only for a fallback
   occurred_at: string;
   categories: { id: string; name: string } | null;
 }
