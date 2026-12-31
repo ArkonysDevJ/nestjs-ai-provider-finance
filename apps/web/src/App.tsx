@@ -1,6 +1,8 @@
 // src/App.tsx
 // [F-ID: FE-APP-01]
-// @version 1.12.0
+// @version 1.13.0
+// @changelog 1.13.0 — Signing out ends this session only. The default of
+//   supabase-js ends every session of the account, and the demo account is shared.
 // @changelog 1.12.0 — The data of the signed-in user moves from App to
 //   SignedInApp, keyed by the id of the user. Before, a second user signing in
 //   on the same tab saw the data of the first one until their own loaded.
@@ -771,7 +773,9 @@ function SignedInApp({ session }: { session: Session }) {
     refresh();
   }, [refresh]);
 
-  const handleSignOut = () => supabase.auth.signOut();
+  // The demo account is shared: ending every session of the account (the
+  // default scope) would sign out everyone else who is using it.
+  const handleSignOut = () => supabase.auth.signOut({ scope: 'local' });
 
   return (
     <>
