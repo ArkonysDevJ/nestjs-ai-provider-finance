@@ -21,7 +21,7 @@ The rate limit counts each client separately behind the Cloud Run proxy, cannot 
 3. `/v1/health` has its own threshold, above the cadence of the uptime monitor and the keep-alive workflow.
 4. The per-user limit on `POST /v1/transactions` stays (20 per 5 minutes), applied after authentication, tracked by user id.
 5. There is exactly one `ThrottlerModule.forRoot` call in the application, and the global per-IP throttler guard is removed.
-6. Exceeding a limit returns 429 with the `Retry-After` header.
+6. Exceeding a limit, the one of each address or the one of each user, returns 429 with the standard `Retry-After` header.
 7. CORS reads `CORS_ORIGINS`, a comma-separated list of exact origins. If the variable is missing or empty, no origin is allowed. `service.yaml` sets the web app origin. Allowed methods and headers are the ones the web app needs.
 
 ## Contracts
@@ -50,7 +50,7 @@ The rate limit counts each client separately behind the Cloud Run proxy, cannot 
 - **AC-5.** The application has one `ThrottlerModule.forRoot` and no global per-IP throttler guard.
   - Test: `apps/api/test/modules.spec.ts` (AC-5).
 - **AC-6.** Exceeding a limit returns 429 with `Retry-After`.
-  - Test: `apps/api/src/common/guards/rate-limit.guard.spec.ts` (AC-6).
+  - Test: `apps/api/src/common/guards/rate-limit.guard.spec.ts` and `apps/api/src/common/guards/user-throttler.guard.spec.ts` (AC-6).
 - **AC-7.** With the four variables missing, the limiter is inactive and one startup log line says so.
   - Test: `apps/api/src/common/guards/rate-limit.guard.spec.ts` (AC-7).
 - **AC-8.** An origin that is not listed gets no CORS headers; with no variable, no origin is allowed; a listed origin is allowed.

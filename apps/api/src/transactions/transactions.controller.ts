@@ -1,6 +1,8 @@
 // src/transactions/transactions.controller.ts
 // [F-ID: SRC-TRANSACTIONS-CONTROLLER-01]
-// @version 1.3.0
+// @version 1.4.0
+// @changelog 1.4.0 — The per-user limit uses the default throttler, so a 429
+//   carries the standard Retry-After header.
 // @changelog 1.3.0 — GET /transactions takes ?limit= and ?offset= (see
 //   ListTransactionsQueryDto). The response stays a JSON array.
 // @changelog 1.2.0 — POST /transactions rate-limited to 20 requests per
@@ -55,7 +57,7 @@ export class TransactionsController {
 
   @Post()
   @UseGuards(UserThrottlerGuard)
-  @Throttle({ 'create-transaction': { limit: 20, ttl: 300_000 } })
+  @Throttle({ default: { limit: 20, ttl: 300_000 } })
   create(
     @CurrentSupabase() supabase: SupabaseClient,
     @CurrentUser() user: AuthenticatedUser,

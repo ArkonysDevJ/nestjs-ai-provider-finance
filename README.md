@@ -16,7 +16,7 @@ AI_PROVIDER=gemini   → GeminiProvider   (production)
 AI_PROVIDER=local    → LocalProvider    (development, real MCP client over local hardware)
 ```
 
-Both implementations satisfy the same contract. Switching providers is a single environment variable — no code change, no redeploy of business logic.
+Both implementations satisfy the same contract. Switching providers is configuration, not code: `AI_PROVIDER` selects one, and each has its own settings (`GEMINI_API_KEY` and `GEMINI_MODEL`, or `LOCAL_AI_ENDPOINT`). The local provider is for development only: the API refuses to start with it in production.
 
 **The empirical proof isn't just architectural — it's in the data.** Every transaction persists which provider categorized it (`ai_provider` field), so the abstraction isn't just a design claim on paper; it's verifiable per row in the database.
 
@@ -115,7 +115,7 @@ To run with `AI_PROVIDER=local` instead of Gemini, `finance-classifier-mcp/` is 
 cd finance-classifier-mcp
 python -m venv venv && venv\Scripts\activate   # or source venv/bin/activate
 pip install -r requirements.txt
-python server.py    # serves http://0.0.0.0:8765/mcp
+python server.py    # serves http://127.0.0.1:8765/mcp
 ```
 
 Requires [Ollama](https://ollama.com/) running locally with a model pulled (default: `qwen2.5:3b`). Set `LOCAL_AI_ENDPOINT=http://localhost:8765/mcp` in `apps/api/.env`, then run `npm run dev:api:local` instead of `dev:api` — it overrides `AI_PROVIDER` for that process without touching `.env` (there's a `dev:api:gemini` counterpart too, for switching back without editing files).
@@ -146,7 +146,7 @@ A [Bruno](https://www.usebruno.com/) collection lives in `bruno/nestjs-ai-provid
 
 A separate pgTAP suite (`supabase/tests/database/`) exercises the same RLS surface at the SQL level, independent of both the backend and HTTP: cross-user reads denied, insert/update/delete spoofing of another user's `user_id` denied, and the shared category catalog confirmed genuinely public (control, not a false "everything's blocked" result). Run via `npx supabase start` (local Docker stack) then `npx supabase test db` — never touches the remote project.
 
-Both `FORCE ROW LEVEL SECURITY` (closing the table-owner bypass) and this full negative/adversarial test layer were added after an initial security audit found the original test suite covered only the happy path — a real gap, closed rather than left as accepted debt in a portfolio project meant to demonstrate exactly this kind of rigor.
+Both `FORCE ROW LEVEL SECURITY` (which applies the policies to the table owner too, except to a role with `BYPASSRLS`, such as `postgres` on Supabase) and this full negative/adversarial test layer were added after an initial security audit found the original test suite covered only the happy path — a real gap, closed rather than left as accepted debt in a portfolio project meant to demonstrate exactly this kind of rigor.
 
 **Data guarantees and known limits.** The database enforces the data rules, not only the API: a positive `amount`, a category that applies to the transaction type, and a classification state (`classification_status`, `classification_reason` and `ai_model`) that a client cannot edit directly. Client roles can insert and read their own transactions and update `category_id` only; there is no `DELETE` privilege and no delete endpoint, so rows are removed only by the maintainer from the SQL editor.
 
@@ -181,8 +181,8 @@ Other local classifications observed: "Cita pediátrica" → Salud, "Uber al hos
 - Empirical, data-backed verification of an architectural claim (not just a README assertion)
 - A working, testable application (backend, frontend, and API tests against a real database) — not just a design exercise
 - Both providers run end-to-end against real infrastructure on 29 July 2026 (Gemini API and a local Ollama model through a real MCP server, not a REST stub) — see "Gemini vs. local" above for the measured quality trade-off, not just the architectural claim
-- RLS isolation proven independently at two layers below the application: direct PostgREST requests with a real JWT (bypassing the backend entirely) and a pgTAP suite at the SQL level — both covering cross-user reads, insert/update/delete authorship spoofing, and a positive control so "isolated" isn't confused with "everything denied". `FORCE ROW LEVEL SECURITY` closes the table-owner bypass on every table. See "Testing" above.
-- Full ES/EN UI localization (`react-i18next`) with a visible language switcher, choice persisted in `localStorage`. **Spanish is the default, English is the opt-in toggle** — this is a deliberate choice, not an oversight: this project's real initial market is Latin America, so the UI defaults to the language its actual first users speak. The 11 categories and the `ai_provider` values are never translated — they're persisted/compared domain data, not UI copy.
+- RLS isolation proven independently at two layers below the application: direct PostgREST requests with a real JWT (bypassing the backend entirely) and a pgTAP suite at the SQL level — both covering cross-user reads, insert/update/delete authorship spoofing, and a positive control so "isolated" isn't confused with "everything denied". `FORCE ROW LEVEL SECURITY` is on for every table; only a role with `BYPASSRLS`, such as `postgres` on Supabase, skips the policies, and the API never uses one. See "Testing" above.
+- Full ES/EN UI localization (`react-i18next`) with a visible language switcher, choice persisted in `localStorage`. **Spanish is the default, English is the opt-in toggle** — this is a deliberate choice, not an oversight: this project's real initial market is Latin America, so the UI defaults to the language its actual first users speak. The names of the 11 categories and the `ai_provider` values are persisted and compared as they are; the web app only shows a translated label for each category.
 
 ## Live demo
 

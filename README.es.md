@@ -16,7 +16,7 @@ AI_PROVIDER=gemini   → GeminiProvider   (producción)
 AI_PROVIDER=local    → LocalProvider    (desarrollo, cliente MCP real sobre hardware local)
 ```
 
-Ambas implementaciones satisfacen el mismo contrato. Cambiar de proveedor es una sola variable de entorno — sin cambios de código, sin redeploy de la lógica de negocio.
+Ambas implementaciones satisfacen el mismo contrato. Cambiar de proveedor es configuración, no código: `AI_PROVIDER` elige uno, y cada uno tiene sus propios ajustes (`GEMINI_API_KEY` y `GEMINI_MODEL`, o `LOCAL_AI_ENDPOINT`). El proveedor local es solo para desarrollo: la API no arranca con él en producción.
 
 **La prueba empírica no es solo arquitectónica — está en los datos.** Cada transacción persiste qué proveedor la categorizó (campo `ai_provider`), así que la abstracción no es solo una afirmación de diseño en el papel; es verificable por cada fila en la base de datos.
 
@@ -115,7 +115,7 @@ Para correr con `AI_PROVIDER=local` en vez de Gemini, `finance-classifier-mcp/` 
 cd finance-classifier-mcp
 python -m venv venv && venv\Scripts\activate   # o source venv/bin/activate en Linux/Mac
 pip install -r requirements.txt
-python server.py    # sirve http://0.0.0.0:8765/mcp
+python server.py    # sirve http://127.0.0.1:8765/mcp
 ```
 
 Requiere [Ollama](https://ollama.com/) corriendo localmente con un modelo descargado (por defecto: `qwen2.5:3b`). Configura `LOCAL_AI_ENDPOINT=http://localhost:8765/mcp` en `apps/api/.env`, y luego corre `npm run dev:api:local` en vez de `dev:api` — sobreescribe `AI_PROVIDER` para ese proceso sin tocar el `.env` (también existe un `dev:api:gemini` equivalente, para volver atrás sin editar archivos).
@@ -146,7 +146,7 @@ Una colección de [Bruno](https://www.usebruno.com/) vive en `bruno/nestjs-ai-pr
 
 Una suite pgTAP separada (`supabase/tests/database/`) ejercita la misma superficie de RLS a nivel SQL, independiente tanto del backend como de HTTP: lecturas cross-user denegadas, suplantación de `user_id` de otro usuario en insert/update/delete denegada, y el catálogo de categorías compartido confirmado como genuinamente público (control, no un falso "todo está bloqueado"). Se corre vía `npx supabase start` (stack local de Docker) y luego `npx supabase test db` — nunca toca el proyecto remoto.
 
-Tanto `FORCE ROW LEVEL SECURITY` (cerrando el bypass del dueño de la tabla) como esta capa completa de tests negativos/adversariales se agregaron después de que una auditoría de seguridad inicial encontró que la suite de tests original solo cubría el happy path — una brecha real, cerrada en vez de dejada como deuda aceptada en un proyecto de portafolio que busca demostrar exactamente este tipo de rigor.
+Tanto `FORCE ROW LEVEL SECURITY` (que aplica las políticas también al dueño de la tabla, salvo a un rol con `BYPASSRLS`, como `postgres` en Supabase) como esta capa completa de tests negativos/adversariales se agregaron después de que una auditoría de seguridad inicial encontró que la suite de tests original solo cubría el happy path — una brecha real, cerrada en vez de dejada como deuda aceptada en un proyecto de portafolio que busca demostrar exactamente este tipo de rigor.
 
 **Garantías de los datos y límites conocidos.** La base de datos hace cumplir las reglas de datos, no solo la API: un `amount` positivo, una categoría que aplica al tipo de la transacción, y un estado de clasificación (`classification_status`, `classification_reason` y `ai_model`) que un cliente no puede editar directamente. Los roles cliente pueden insertar y leer sus propias transacciones y actualizar solo `category_id`; no hay privilegio `DELETE` ni endpoint de borrado, así que las filas solo las elimina el maintainer desde el editor SQL.
 
@@ -181,8 +181,8 @@ Otras clasificaciones locales observadas: "Cita pediátrica" → Salud, "Uber al
 - Verificación empírica y respaldada por datos de una afirmación arquitectónica (no solo una aseveración de README)
 - Una aplicación funcional y testeable (backend, frontend, y tests de API contra una base de datos real) — no solo un ejercicio de diseño
 - Ambos proveedores ejecutados de punta a punta contra infraestructura real el 29 de julio de 2026 (API de Gemini y un modelo Ollama local a través de un servidor MCP real, no un stub REST) — ver "Gemini vs. local" arriba para el trade-off de calidad medido, no solo la afirmación arquitectónica
-- Aislamiento de RLS probado independientemente en dos capas por debajo de la aplicación: peticiones directas a PostgREST con un JWT real (evitando el backend por completo) y una suite pgTAP a nivel SQL — ambas cubriendo lecturas cross-user, suplantación de autoría en insert/update/delete, y un control positivo para que "aislado" no se confunda con "todo denegado". `FORCE ROW LEVEL SECURITY` cierra el bypass del dueño de la tabla en cada tabla. Ver "Testing" arriba.
-- Localización completa de la UI en ES/EN (`react-i18next`) con un selector de idioma visible, la elección persistida en `localStorage`. **El español es el default, el inglés es el toggle opcional** — esta es una decisión deliberada, no un descuido: el mercado inicial real de este proyecto es Latinoamérica, así que la UI por defecto usa el idioma que hablan sus primeros usuarios reales. Las 11 categorías y los valores de `ai_provider` nunca se traducen — son datos de dominio persistidos/comparados, no copy de UI.
+- Aislamiento de RLS probado independientemente en dos capas por debajo de la aplicación: peticiones directas a PostgREST con un JWT real (evitando el backend por completo) y una suite pgTAP a nivel SQL — ambas cubriendo lecturas cross-user, suplantación de autoría en insert/update/delete, y un control positivo para que "aislado" no se confunda con "todo denegado". `FORCE ROW LEVEL SECURITY` está activo en cada tabla; solo un rol con `BYPASSRLS`, como `postgres` en Supabase, omite las políticas, y la API nunca usa uno. Ver "Testing" arriba.
+- Localización completa de la UI en ES/EN (`react-i18next`) con un selector de idioma visible, la elección persistida en `localStorage`. **El español es el default, el inglés es el toggle opcional** — esta es una decisión deliberada, no un descuido: el mercado inicial real de este proyecto es Latinoamérica, así que la UI por defecto usa el idioma que hablan sus primeros usuarios reales. Los nombres de las 11 categorías y los valores de `ai_provider` se guardan y comparan tal cual; la web solo muestra una etiqueta traducida para cada categoría.
 
 ## Demo en vivo
 

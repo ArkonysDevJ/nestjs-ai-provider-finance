@@ -20,6 +20,7 @@ export const GENERIC_MESSAGES = {
   forbidden: 'This operation is not allowed.',
   conflict: 'The request conflicts with the current state of the data.',
   internal: 'The request could not be completed.',
+  unavailable: 'The service is not available now. Try again later.',
 } as const;
 
 // Codes of the error of the database that the triggers of the data model raise.

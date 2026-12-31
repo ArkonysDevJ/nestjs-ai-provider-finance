@@ -35,7 +35,7 @@ describe('TransactionsController: the creation limit', () => {
 
   it('007 AC-4: the limit is 20 requests in 5 minutes', () => {
     expect(methodBlock('create')).toMatch(
-      /@Throttle\(\{\s*'create-transaction':\s*\{\s*limit:\s*20,\s*ttl:\s*300_000\s*\}\s*\}\)/,
+      /@Throttle\(\{\s*default:\s*\{\s*limit:\s*20,\s*ttl:\s*300_000\s*\}\s*\}\)/,
     );
   });
 });

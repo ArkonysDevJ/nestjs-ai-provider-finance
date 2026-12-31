@@ -31,9 +31,9 @@ spec:
         run.googleapis.com/cpu-throttling: "true"
     spec:
       serviceAccountName: ai-finance-run@gen-lang-client-0828405476.iam.gserviceaccount.com
-      # The Gemini call has no timeout of its own, so the platform one is the
-      # only limit. 60 seconds is well above the usual latency of a
-      # classification. Known limit: if Cloud Run cuts a request at this
+      # The Gemini call has a timeout of its own (AI_TIMEOUT_MS, 10 seconds by
+      # default and 50 at most), so this one is the limit of the whole request
+      # and leaves room for the database work. Known limit: if Cloud Run cuts a request at this
       # point, the handler may still finish and insert its row after the 504,
       # and a retry by the user can then create a duplicate.
       timeoutSeconds: 60

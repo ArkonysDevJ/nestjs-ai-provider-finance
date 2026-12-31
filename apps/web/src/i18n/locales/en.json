@@ -26,6 +26,7 @@
   "transactionForm": {
     "title": "New transaction",
     "descriptionPlaceholder": "Description (e.g. Lunch at work)",
+    "descriptionHint": "Write a description; spaces alone are not enough.",
     "amountPlaceholder": "Amount",
     "expense": "Expense",
     "income": "Income",
@@ -84,6 +85,9 @@
     "Entretenimiento": "Entertainment",
     "Educación": "Education",
     "Ahorro/Inversión": "Savings/Investment",
+    "Salario": "Salary",
+    "Ingreso extra": "Extra income",
+    "Reembolso": "Refund",
     "Otros": "Other"
   }
 }
