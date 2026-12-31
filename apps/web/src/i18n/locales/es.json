@@ -52,7 +52,14 @@
     "noData": "Sin datos aún."
   },
   "badge": {
-    "manual": "manual"
+    "manual": "manual",
+    "fallback": "sin clasificar"
+  },
+  "fallbackReason": {
+    "provider_error": "error del proveedor",
+    "timeout": "tiempo agotado",
+    "quota_exceeded": "cuota agotada",
+    "invalid_output": "respuesta no válida"
   },
   "nav": {
     "dashboard": "Dashboard",

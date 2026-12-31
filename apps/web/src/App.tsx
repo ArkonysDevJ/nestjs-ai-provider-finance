@@ -1,6 +1,8 @@
 // src/App.tsx
 // [F-ID: FE-APP-01]
-// @version 1.10.0
+// @version 1.11.0
+// @changelog 1.11.0 — ProviderBadge shows a failed classification as such, with
+//   its reason, instead of naming the provider that failed.
 // @changelog 1.10.0 — CreateTransactionForm.handleSubmit now clears
 //   `success` (and cancels any pending successTimer) at the start of
 //   every submit, not just `error`. Found while testing the new
@@ -94,6 +96,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { supabase } from './lib/supabase';
 import { api, Category, SummaryResponse, Transaction } from './lib/api';
 import { formatMoney, toCents } from './lib/money';
+import { provenanceOf } from './lib/provenance';
 import { setLanguage } from './i18n';
 
 // Display-only category label. The 8 category names are persisted/compared
@@ -224,17 +227,25 @@ function AppHeader({
   );
 }
 
-function ProviderBadge({
-  provider,
-}: {
-  provider: 'gemini' | 'local' | null;
-}) {
+function ProviderBadge({ transaction }: { transaction: Transaction }) {
   const { t } = useTranslation();
+  const provenance = provenanceOf(transaction);
+  if (provenance === 'fallback') {
+    const reason = transaction.classification_reason;
+    return (
+      <>
+        <span className="badge badge-fallback">{t('badge.fallback')}</span>
+        {reason && (
+          <span className="badge-reason">{t(`fallbackReason.${reason}`)}</span>
+        )}
+      </>
+    );
+  }
   // gemini/local are persisted domain values (ai_provider column) --
   // never translated, so they stay identical to what's stored in the DB.
-  if (!provider)
+  if (provenance === 'manual')
     return <span className="badge badge-manual">{t('badge.manual')}</span>;
-  return <span className={`badge badge-${provider}`}>{provider}</span>;
+  return <span className={`badge badge-${provenance}`}>{provenance}</span>;
 }
 
 // Shown when the user arrives via a Supabase password-recovery link.
@@ -605,7 +616,7 @@ function TransactionList({
                 {formatMoney(tx.amount)}
               </td>
               <td data-label={t('transactionList.classifiedBy')}>
-                <ProviderBadge provider={tx.ai_provider} />
+                <ProviderBadge transaction={tx} />
               </td>
             </tr>
           ))}
