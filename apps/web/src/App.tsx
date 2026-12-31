@@ -1,6 +1,9 @@
 // src/App.tsx
 // [F-ID: FE-APP-01]
-// @version 1.11.0
+// @version 1.12.0
+// @changelog 1.12.0 — The data of the signed-in user moves from App to
+//   SignedInApp, keyed by the id of the user. Before, a second user signing in
+//   on the same tab saw the data of the first one until their own loaded.
 // @changelog 1.11.0 — ProviderBadge shows a failed classification as such, with
 //   its reason, instead of naming the provider that failed.
 // @changelog 1.10.0 — CreateTransactionForm.handleSubmit now clears
@@ -735,9 +738,9 @@ function todayLocal(): string {
   ].join('-');
 }
 
-export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [sessionLoaded, setSessionLoaded] = useState(false);
+// Everything that belongs to one signed-in user lives here. App mounts it with
+// the id of the user as its key, so another user starts from an empty state.
+function SignedInApp({ session }: { session: Session }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
@@ -747,29 +750,8 @@ export default function App() {
   // action). After creating a transaction the view stays on 'new' so the
   // user can log another entry without navigating back manually.
   const [view, setView] = useState<AppView>('new');
-  // true while the user is completing a password-recovery flow (arrived via
-  // a reset-password email link). Cleared by the USER_UPDATED event.
-  const [isRecovery, setIsRecovery] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setSessionLoaded(true);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
-      setSession(s);
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecovery(true);
-      }
-      if (event === 'USER_UPDATED') {
-        setIsRecovery(false);
-      }
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
 
   const refresh = useCallback(async () => {
-    if (!session) return;
     try {
       setLoadError(null);
       const [tx, sum, cats] = await Promise.all([
@@ -788,10 +770,6 @@ export default function App() {
   useEffect(() => {
     refresh();
   }, [refresh]);
-
-  if (!sessionLoaded) return null;
-  if (!session) return <AuthScreen />;
-  if (isRecovery) return <SetNewPasswordScreen onDone={() => setIsRecovery(false)} />;
 
   const handleSignOut = () => supabase.auth.signOut();
 
@@ -824,4 +802,34 @@ export default function App() {
       </div>
     </>
   );
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+  // true while the user is completing a password-recovery flow (arrived via
+  // a reset-password email link). Cleared by the USER_UPDATED event.
+  const [isRecovery, setIsRecovery] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setSessionLoaded(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecovery(true);
+      }
+      if (event === 'USER_UPDATED') {
+        setIsRecovery(false);
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  if (!sessionLoaded) return null;
+  if (!session) return <AuthScreen />;
+  if (isRecovery) return <SetNewPasswordScreen onDone={() => setIsRecovery(false)} />;
+  return <SignedInApp key={session.user.id} session={session} />;
 }
