@@ -111,6 +111,16 @@ describe('CreateTransactionDto description', () => {
     },
   );
 
+  it.each([' ', '\t\n', '\u00a0'])(
+    'the blank text %j is rejected',
+    async (description) => {
+      const errors = await errorsForDescription(description);
+      expect(Object.values(errors[0]?.constraints ?? {})).toEqual([
+        'description must not be blank',
+      ]);
+    },
+  );
+
   it.each(['a\u0000b', 'a\ud800b', '\udc00', 7, undefined])(
     '%j is rejected',
     async (description) => {

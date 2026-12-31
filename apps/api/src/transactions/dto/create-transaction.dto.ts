@@ -1,6 +1,7 @@
 // src/transactions/dto/create-transaction.dto.ts
 // [F-ID: SRC-TRANSACTIONS-DTO-CREATE-01]
-// @version 1.3.0
+// @version 1.4.0
+// @changelog 1.4.0 — A description of spaces only is a 400; it was stored empty.
 // @changelog 1.3.0 — An amount written with an exponent (1e-7) and a description
 //   with characters that Postgres cannot store are a 400; both were a 500.
 // @changelog 1.2.0 — occurredAt is a calendar date (YYYY-MM-DD) that exists,
@@ -34,6 +35,7 @@ export class CreateTransactionDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(280)
+  @Matches(/\S/, { message: 'description must not be blank' })
   @IsStorableText()
   description!: string;
 

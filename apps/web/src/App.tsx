@@ -1,6 +1,9 @@
 // src/App.tsx
 // [F-ID: FE-APP-01]
-// @version 1.14.0
+// @version 1.15.0
+// @changelog 1.15.0 — The form has the limits of the API: a description that is not
+//   blank, of 280 characters at most, and an amount from 0.01 to the largest value
+//   of the column.
 // @changelog 1.14.0 — The Dashboard opens on the current month in local time, like the
 //   date of the form (./lib/dates). In UTC, the last evening of a month in Peru
 //   already opened the next one.
@@ -520,10 +523,15 @@ function TransactionForm({ onCreated }: { onCreated: () => void }) {
           placeholder={t('transactionForm.descriptionPlaceholder')}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
+          maxLength={280}
+          pattern=".*\S.*"
+          title={t('transactionForm.descriptionHint')}
           required
         />
         <input
           type="number"
+          min="0.01"
+          max="9999999999.99"
           step="0.01"
           placeholder={t('transactionForm.amountPlaceholder')}
           value={amount}

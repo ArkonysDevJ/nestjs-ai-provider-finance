@@ -26,6 +26,7 @@
   "transactionForm": {
     "title": "Nueva transacción",
     "descriptionPlaceholder": "Descripción (ej. Almuerzo en el trabajo)",
+    "descriptionHint": "Escribe una descripción; no basta con espacios.",
     "amountPlaceholder": "Monto",
     "expense": "Gasto",
     "income": "Ingreso",
