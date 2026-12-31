@@ -10,3 +10,4 @@
 - [x] Measure the client address seen in Cloud Run (maintainer), with the procedure of the plan, and record it. (stage: 007)
 - [x] Update this spec and this file with anything that changed. (stage: 007)
 - [x] Send the standard `Retry-After` for the per-user limit; it was sent as `Retry-After-create-transaction`. (stage: 007)
+- [x] Count IPv6 clients by their /64; approved by the maintainer on 2026-12-31. (stage: 007)

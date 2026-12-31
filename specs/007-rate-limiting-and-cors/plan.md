@@ -13,6 +13,7 @@
 ## Decisions
 
 - The extraction function is pure and tested on its own. It takes the header value and the hop count and returns an address.
+- IPv6 addresses are counted by their /64. With one counter for each address, a client with a normal IPv6 connection had as many counters as it wanted. Approved by the maintainer on 2026-12-31. A wider prefix, such as /56, would also stop a client with a larger block, but it would count different clients together with the providers that give out one /64 each.
 - Counters live in memory, per instance. A fixed window is enough for this project.
 - The guard runs as the first guard, before authentication, so a flood does not reach the identity provider.
 - Production values are the ones in `service.yaml`; the plan uses 60 seconds, 120 requests and 30 for health as starting points, to be tuned after the live measurement.
@@ -66,7 +67,7 @@ The name of the revision was not recorded. The hop count of 1 stays.
 
 ## What changed while implementing
 
-- **The tests of the throttler are read from the sources.** Jest cannot load `@nestjs/throttler`: the package is CommonJS and requires an ES module in a cycle, which Node 24 allows but Jest's runtime does not. The structure checks (one `ThrottlerModule.forRoot`, no global throttler guard, the guards of the creation route) read the source files, and the logic that counts by user or by address is a function of its own (`tracker.ts`) that is tested directly.
+- **The tests of the throttler are read from the sources.** Jest cannot load `@nestjs/throttler` with a static import: the package is CommonJS and requires an ES module in a cycle, which Node 24 allows but Jest's runtime does not. The structure checks (one `ThrottlerModule.forRoot`, no global throttler guard, the guards of the creation route) read the source files, and the logic that counts by user or by address is a function of its own (`tracker.ts`) that is tested directly. The test of the guard itself (`user-throttler.guard.spec.ts`), added later, loads Nest first with dynamic imports, which avoids the cycle.
 - **The CORS test goes through the framework.** It builds a small application with the same adapter and `enableCors` call as `main.ts`, so the headers tested are the ones the server sends.
 - **Local development needs `CORS_ORIGINS`.** CORS is closed by default, so the web app in development needs its origin in `apps/api/.env` (`.env.example` lists it).
 - **The limiter is inactive by omission in CI.** The workflow does not set the limiter variables, so the Bruno requests are not limited, and the application logs one line saying so.

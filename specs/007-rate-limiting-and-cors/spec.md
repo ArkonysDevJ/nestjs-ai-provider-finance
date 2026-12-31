@@ -16,7 +16,7 @@ The rate limit counts each client separately behind the Cloud Run proxy, cannot 
 
 ## Requirements
 
-1. A rate limiter of the project's own runs before authentication. It tracks by the client address taken from `X-Forwarded-For`, counting from the right. `RATE_LIMIT_TRUSTED_PROXY_HOPS` says which entry from the right holds the client address: with the production value 1 it is the last entry, which the platform proxy writes. Entries to its left are written by the client and are ignored.
+1. A rate limiter of the project's own runs before authentication. It tracks by the client address taken from `X-Forwarded-For`, counting from the right. `RATE_LIMIT_TRUSTED_PROXY_HOPS` says which entry from the right holds the client address: with the production value 1 it is the last entry, which the platform proxy writes. Entries to its left are written by the client and are ignored. An IPv6 address is counted by its /64 network, because one client usually has all of it; an IPv4 address written as IPv6 (`::ffff:a.b.c.d`) is counted as IPv4.
 2. It is configured by four environment variables: `RATE_LIMIT_WINDOW_SECONDS`, `RATE_LIMIT_MAX`, `RATE_LIMIT_HEALTH_MAX` and `RATE_LIMIT_TRUSTED_PROXY_HOPS`. If any of them is missing, the limiter is inactive and the application logs one line at startup saying so. `service.yaml` sets all four.
 3. `/v1/health` has its own threshold, above the cadence of the uptime monitor and the keep-alive workflow.
 4. The per-user limit on `POST /v1/transactions` stays (20 per 5 minutes), applied after authentication, tracked by user id.
@@ -35,6 +35,7 @@ The rate limit counts each client separately behind the Cloud Run proxy, cannot 
 - A client that puts extra entries at the left of `X-Forwarded-For` does not change its tracked address.
 - A request without `X-Forwarded-For` (local development) is tracked by the socket address.
 - Two clients behind the proxy do not share a bucket.
+- The devices of one IPv6 /64, such as a home network, share a bucket, as they do behind one IPv4 address. A client that has a larger block, such as a /56 or a /48, can still use one bucket for each of its /64 networks; the limiter does not stop that.
 - Preview deployments of the web app are not allowed unless their origin is listed.
 
 ## Acceptance criteria
@@ -59,6 +60,8 @@ The rate limit counts each client separately behind the Cloud Run proxy, cannot 
   - Test: manual check, recorded in the plan under "Result of the measurement" (AC-9).
 - **AC-10.** `apps/api/deploy/service.yaml` declares the four limiter variables and `CORS_ORIGINS`, so that production never runs without a limiter or with open CORS by omission.
   - Test: `apps/api/test/service-config.spec.ts` (AC-10).
+- **AC-11.** Two addresses of the same IPv6 /64 share a bucket, two /64 networks do not, and an IPv4 address written as IPv6 is counted as IPv4.
+  - Test: `apps/api/src/common/guards/rate-limit.guard.spec.ts` (AC-11).
 
 ## Out of scope
 
