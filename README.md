@@ -128,7 +128,7 @@ All endpoints live under `/v1`. Every one requires `Authorization: Bearer <supab
 
 | Method | Path                          | Description                                      |
 |--------|-------------------------------|---------------------------------------------------|
-| GET    | `/categories?type=expense\|income` | The fixed catalog (11 categories total), optionally filtered to what applies to that transaction type |
+| GET    | `/categories?type=expense\|income` | The fixed catalog (11 categories total), optionally filtered to what applies to that transaction type; any other `type` is a 400 |
 | POST   | `/transactions`                | Create a transaction; AI classifies it inline, from the category list applicable to its type |
 | GET    | `/transactions?limit=&offset=` | List the authenticated user's transactions, newest first, in pages (`limit` 1 to 200, default 100; `offset` 0 or more); a total order (date, creation time, id) keeps the pages stable |
 | POST   | `/transactions/:id/reclassify` | Manual override: the database marks the transaction as manual and clears `ai_classified`, `ai_provider` and `ai_model`; rejects a category whose `applies_to` doesn't match the transaction's type (400). Naming the category the transaction already has is an explicit no-op, not a reclassification: its classification stays as it was |
