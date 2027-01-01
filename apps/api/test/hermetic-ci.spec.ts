@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +9,25 @@ const workflow = readFileSync(
   'utf8',
 );
 
+const root = join(here, '..', '..', '..');
+const databaseTests = join(root, 'supabase', 'tests', 'database');
+
 describe('AC-4: the CI workflow is hermetic', () => {
+  it('AC-4: the database tests download nothing and install only pgTAP', () => {
+    const files = readdirSync(databaseTests).filter((f) => f.endsWith('.sql'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const sql = readFileSync(join(databaseTests, file), 'utf8');
+      expect(sql).not.toMatch(
+        /https?:\/\/|\bhttp_?(get|post)?\s*\(|dbdev|pgtle/i,
+      );
+      const extensions = [
+        ...sql.matchAll(/create extension (?:if not exists )?"?([\w-]+)/gi),
+      ].map((match) => match[1]);
+      expect(extensions.filter((name) => name !== 'pgtap')).toEqual([]);
+    }
+  });
+
   it('AC-4: names no hosted project', () => {
     expect(workflow).not.toMatch(/supabase\.co/i);
     expect(workflow).not.toMatch(/qwgtwvimifwfuigcgmbv/);

@@ -15,3 +15,4 @@ Each task names the stage that executes it.
 - [x] Update the commands table in `AGENTS.md`. (stage: 001)
 - [x] Update this spec and this file with anything that changed during implementation. (stage: 001)
 - [x] Run the CI end to end in GitHub Actions and fix what only a real run shows (database stack, Bruno run, setup script). (stage: 001)
+- [x] Replace the downloaded helpers of the database tests with the three that the tests use. (stage: 001)
